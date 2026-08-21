@@ -1,0 +1,685 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Kuis Tebak Foto</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: white;
+            padding: 25px;
+            border-radius: 18px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+        }
+
+        .top-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .timer {
+            font-size: 22px;
+            color: #d62828;
+        }
+
+        .timer.warning {
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .question {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .question-image {
+            width: 100%;
+            max-height: 350px;
+            object-fit: contain;
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto;
+            background: #eee;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            outline: none;
+            margin-top: 10px;
+        }
+
+        input[type="text"]:focus {
+            border-color: #333;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            background: #222;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .progress {
+            height: 8px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #222;
+            transition: width 0.3s;
+        }
+
+        .start-screen,
+        .result-screen {
+            text-align: center;
+        }
+
+        .result-score {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .result-detail {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 10px;
+            color: #d62828;
+            font-weight: bold;
+            min-height: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                padding: 20px;
+            }
+
+            .question {
+                font-size: 18px;
+            }
+
+            .question-image {
+                max-height: 280px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- =========================
+         HALAMAN MULAI
+    ========================== -->
+
+    <div id="startScreen" class="start-screen">
+
+        <h1>🎯 Kuis Tebak Foto</h1>
+
+        <p>
+            Jawab setiap pertanyaan sebelum waktu habis.
+        </p>
+
+        <p>
+            ⏱️ Waktu setiap soal: <strong>10 detik</strong>
+        </p>
+
+        <button onclick="startQuiz()">
+            MULAI KUIS
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         HALAMAN SOAL
+    ========================== -->
+
+    <div id="quizScreen" class="hidden">
+
+        <div class="top-info">
+
+            <div id="questionNumber">
+                Soal 1 / 10
+            </div>
+
+            <div id="timer" class="timer">
+                ⏱️ 10
+            </div>
+
+        </div>
+
+        <div class="progress">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <img
+            id="questionImage"
+            class="question-image"
+            src=""
+            alt="Foto soal"
+        >
+
+        <div id="questionText" class="question">
+            Pertanyaan
+        </div>
+
+        <input
+            type="text"
+            id="answerInput"
+            placeholder="Ketik jawaban..."
+            autocomplete="off"
+        >
+
+        <button onclick="submitAnswer()">
+            KIRIM JAWABAN
+        </button>
+
+        <div id="message" class="message"></div>
+
+    </div>
+
+
+    <!-- =========================
+         HALAMAN HASIL
+    ========================== -->
+
+    <div id="resultScreen" class="result-screen hidden">
+
+        <h1>🎉 Kuis Selesai!</h1>
+
+        <div class="result-score" id="score">
+            0 / 10
+        </div>
+
+        <div class="result-detail" id="resultDetail">
+            Nilai: 0
+        </div>
+
+        <button onclick="restartQuiz()">
+            🔄 MAIN LAGI
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // =====================================================
+    // PENGATURAN KUIS
+    // =====================================================
+
+    const TIME_PER_QUESTION = 10;
+
+
+    // =====================================================
+    // DATA SOAL
+    // =====================================================
+    //
+    // CARA MEMBERIKAN LEBIH DARI SATU JAWABAN BENAR:
+    //
+    // answer: ["jawaban 1", "jawaban 2", "jawaban 3"]
+    //
+    // Semua jawaban di dalam [] dianggap benar.
+    //
+    // =====================================================
+
+    const questions = [
+
+        {
+            image: "images/soal1.jpg",
+            question: "Siapa Aku?",
+            answer: ["JK", "Jufus Kalla", "Jusuf"]
+        },
+
+        {
+            image: "images/soal2.jpg",
+            question: "Siapa Aku?",
+            answer: ["dimas beck", "dimas", "beck"]
+        },
+
+        {
+            image: "images/soal3.jpg",
+            question: "Apa nama buah pada foto ini?",
+            answer: ["apel", "apple"]
+        },
+
+        {
+            image: "images/soal4.jpg",
+            question: "Apa nama kendaraan pada foto ini?",
+            answer: ["mobil", "kendaraan roda empat"]
+        },
+
+        {
+            image: "images/soal5.jpg",
+            question: "Apa nama benda pada foto ini?",
+            answer: ["buku", "book"]
+        },
+
+        {
+            image: "images/soal6.jpg",
+            question: "Apa nama hewan pada foto ini?",
+            answer: ["anjing", "dog"]
+        },
+
+        {
+            image: "images/soal7.jpg",
+            question: "Apa nama buah pada foto ini?",
+            answer: ["pisang", "banana"]
+        },
+
+        {
+            image: "images/soal8.jpg",
+            question: "Apa nama kendaraan pada foto ini?",
+            answer: ["motor", "sepeda motor"]
+        },
+
+        {
+            image: "images/soal9.jpg",
+            question: "Apa nama benda pada foto ini?",
+            answer: ["meja", "table"]
+        },
+
+        {
+            image: "images/soal10.jpg",
+            question: "Apa nama benda pada foto ini?",
+            answer: ["kursi", "chair"]
+        }
+
+    ];
+
+
+    // =====================================================
+    // VARIABEL GAME
+    // =====================================================
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timeLeft = TIME_PER_QUESTION;
+    let timerInterval;
+    let answerSubmitted = false;
+
+
+    // =====================================================
+    // MULAI KUIS
+    // =====================================================
+
+    function startQuiz() {
+
+        currentQuestion = 0;
+        score = 0;
+
+        document.getElementById("startScreen")
+            .classList.add("hidden");
+
+        document.getElementById("resultScreen")
+            .classList.add("hidden");
+
+        document.getElementById("quizScreen")
+            .classList.remove("hidden");
+
+        showQuestion();
+    }
+
+
+    // =====================================================
+    // MENAMPILKAN SOAL
+    // =====================================================
+
+    function showQuestion() {
+
+        clearInterval(timerInterval);
+
+        answerSubmitted = false;
+
+        const question = questions[currentQuestion];
+
+        document.getElementById("questionNumber").textContent =
+            `Soal ${currentQuestion + 1} / ${questions.length}`;
+
+        document.getElementById("questionImage").src =
+            question.image;
+
+        document.getElementById("questionText").textContent =
+            question.question;
+
+        const input = document.getElementById("answerInput");
+
+        input.value = "";
+
+        input.disabled = false;
+
+        document.getElementById("message").textContent = "";
+
+        updateProgress();
+
+        startTimer();
+
+        setTimeout(() => {
+            input.focus();
+        }, 100);
+
+    }
+
+
+    // =====================================================
+    // TIMER
+    // =====================================================
+
+    function startTimer() {
+
+        timeLeft = TIME_PER_QUESTION;
+
+        updateTimerDisplay();
+
+        timerInterval = setInterval(() => {
+
+            timeLeft--;
+
+            updateTimerDisplay();
+
+            if (timeLeft <= 0) {
+
+                clearInterval(timerInterval);
+
+                timeUp();
+
+            }
+
+        }, 1000);
+    }
+
+
+    // =====================================================
+    // UPDATE TAMPILAN TIMER
+    // =====================================================
+
+    function updateTimerDisplay() {
+
+        const timer = document.getElementById("timer");
+
+        timer.textContent = `⏱️ ${timeLeft}`;
+
+        if (timeLeft <= 3) {
+
+            timer.classList.add("warning");
+
+        } else {
+
+            timer.classList.remove("warning");
+
+        }
+    }
+
+
+    // =====================================================
+    // WAKTU HABIS
+    // =====================================================
+
+    function timeUp() {
+
+        if (answerSubmitted) {
+            return;
+        }
+
+        answerSubmitted = true;
+
+        const input = document.getElementById("answerInput");
+
+        const userAnswer = input.value.trim();
+
+        input.disabled = true;
+
+        document.getElementById("message").textContent =
+            "⏰ Waktu habis!";
+
+        checkAnswer(userAnswer);
+
+        setTimeout(() => {
+
+            nextQuestion();
+
+        }, 800);
+
+    }
+
+
+    // =====================================================
+    // KIRIM JAWABAN
+    // =====================================================
+
+    function submitAnswer() {
+
+        if (answerSubmitted) {
+            return;
+        }
+
+        answerSubmitted = true;
+
+        clearInterval(timerInterval);
+
+        const input = document.getElementById("answerInput");
+
+        const userAnswer = input.value.trim();
+
+        input.disabled = true;
+
+        checkAnswer(userAnswer);
+
+        setTimeout(() => {
+
+            nextQuestion();
+
+        }, 500);
+
+    }
+
+
+    // =====================================================
+    // CEK JAWABAN
+    // =====================================================
+    //
+    // FUNGSI INI SEKARANG MENDUKUNG:
+    //
+    // answer: "pensil"
+    //
+    // DAN:
+    //
+    // answer: ["pensil", "alat tulis", "pencil"]
+    //
+    // =====================================================
+
+    function checkAnswer(userAnswer) {
+
+        const correctAnswers =
+            questions[currentQuestion].answer;
+
+        // Ubah jawaban peserta menjadi huruf kecil
+        const user =
+            userAnswer.trim().toLowerCase();
+
+        // Jika hanya ada satu jawaban,
+        // ubah menjadi array terlebih dahulu.
+        const answers = Array.isArray(correctAnswers)
+            ? correctAnswers
+            : [correctAnswers];
+
+        // Periksa apakah jawaban peserta
+        // cocok dengan salah satu jawaban benar.
+        const isCorrect = answers.some(answer => {
+
+            return answer.trim().toLowerCase() === user;
+
+        });
+
+        if (isCorrect) {
+
+            score++;
+
+        }
+
+    }
+
+
+    // =====================================================
+    // SOAL BERIKUTNYA
+    // =====================================================
+
+    function nextQuestion() {
+
+        currentQuestion++;
+
+        if (currentQuestion < questions.length) {
+
+            showQuestion();
+
+        } else {
+
+            showResult();
+
+        }
+
+    }
+
+
+    // =====================================================
+    // PROGRESS BAR
+    // =====================================================
+
+    function updateProgress() {
+
+        const progress =
+            ((currentQuestion + 1) / questions.length) * 100;
+
+        document.getElementById("progressBar")
+            .style.width = progress + "%";
+
+    }
+
+
+    // =====================================================
+    // HASIL
+    // =====================================================
+
+    function showResult() {
+
+        clearInterval(timerInterval);
+
+        document.getElementById("quizScreen")
+            .classList.add("hidden");
+
+        document.getElementById("resultScreen")
+            .classList.remove("hidden");
+
+        document.getElementById("score").textContent =
+            `${score} / ${questions.length}`;
+
+        const nilai =
+            Math.round((score / questions.length) * 100);
+
+        document.getElementById("resultDetail").textContent =
+            `Nilai: ${nilai}`;
+
+    }
+
+
+    // =====================================================
+    // MAIN LAGI
+    // =====================================================
+
+    function restartQuiz() {
+
+        document.getElementById("resultScreen")
+            .classList.add("hidden");
+
+        document.getElementById("startScreen")
+            .classList.remove("hidden");
+
+    }
+
+
+    // =====================================================
+    // ENTER = KIRIM JAWABAN
+    // =====================================================
+
+    document.getElementById("answerInput")
+        .addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+
+                submitAnswer();
+
+            }
+
+        });
+
+</script>
+
+</body>
+</html>
+```
